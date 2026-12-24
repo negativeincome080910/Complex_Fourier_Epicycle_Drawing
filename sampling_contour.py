@@ -1,5 +1,5 @@
 import numpy as np
-def resample_contour(contour, N: int):
+def resample_contour(contour, N: int, *, centered=True):
     points = np.asarray(contour, dtype=float).reshape(-1, 2)
     w = points[:, 0]-1j*points[:, 1]
     mask = np.concatenate(([True], np.diff(w)!=0))
@@ -13,6 +13,4 @@ def resample_contour(contour, N: int):
 
     targets = np.linspace(0, L, N, endpoint=False)
     z = np.interp(targets, s, w)
-    z = z-np.mean(z)
-
-    return z
+    return z - np.mean(z) if centered else z

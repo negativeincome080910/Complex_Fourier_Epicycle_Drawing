@@ -12,14 +12,11 @@ from visualization import draw
 
 def sample_image(image_path, sample_count):
     """Use the project's existing OpenCV and resampling modules."""
-    import cv2
-    from image_processing import extract_contours
+    from image_processing import extract_contours, largest_contour
     from sampling_contour import resample_contour
 
     contours = extract_contours(str(image_path))
-    contour = max(contours, key=cv2.contourArea, default=None)
-    if contour is None or cv2.contourArea(contour) <= 0:
-        raise ValueError("No closed outline found. Try a higher-contrast image.")
+    contour = largest_contour(contours)
     return resample_contour(contour, sample_count)
 
 

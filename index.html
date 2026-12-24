@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fourier Epicycles</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="web/style.css" />
+  <body>
+    <header>
+      <svg
+        width="36"
+        height="36"
+        viewBox="0 0 36 36"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+      >
+        <circle cx="14" cy="21" r="12" />
+        <circle cx="23" cy="13" r="8" />
+        <path d="M14 21 23 13 30 9" />
+        <circle cx="30" cy="9" r="3" fill="currentColor" />
+      </svg>
+      <h1>Fourier Epicycles</h1>
+      <button id="png" disabled>Save PNG</button
+      ><button id="gif" disabled>Export GIF</button>
+    </header>
+    <main>
+      <section>
+        <div id="stage">
+          <canvas
+            id="view"
+            aria-label="Animated Fourier reconstruction"
+          ></canvas>
+          <div id="status" role="status">Loading Python…</div>
+        </div>
+        <footer>
+          <button id="play" aria-label="Play" disabled></button>
+          <button id="restart" aria-label="Restart" disabled>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+            </svg>
+          </button>
+          <input
+            aria-label="Progress"
+            type="range"
+            id="progress"
+            min="0"
+            max="10000"
+            value="0"
+            disabled
+          /><output id="percent">0%</output>
+          <select id="speed" aria-label="Animation speed"></select>
+        </footer>
+      </section>
+      <aside>
+        <h2>Source image</h2>
+        <input
+          type="file"
+          id="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+        />
+        <button id="upload">
+          <svg
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6" />
+          </svg>
+          <span
+            >Upload or drop image<small
+              >PNG, JPEG, WebP · Stays on device</small
+            ></span
+          >
+        </button>
+        <div id="examples"></div>
+        <div class="selection">
+          <canvas width="96" height="96" id="preview"></canvas>
+          <div>
+            <strong id="name">Butterfly</strong><small id="count"></small>
+          </div>
+        </div>
+        <label
+          >Drawing<select id="method">
+            <option value="detailed">Sequential</option>
+            <option value="adaptive">Sequential · sketch</option>
+            <option value="single">Single outline</option>
+          </select></label
+        >
+        <small id="hint"
+          >Traces separate shapes and holes, largest first. Try sketch mode for
+          uneven lighting.</small
+        >
+        <details id="filters">
+          <summary>Contour selection</summary>
+          <label
+            >Minimum area (%)<input
+              type="number"
+              id="minimum"
+              min="0"
+              max="100"
+              step="0.001"
+              value="0.02"
+          /></label>
+          <label
+            >Maximum contours<input
+              type="number"
+              id="limit"
+              min="1"
+              max="32"
+              value="16"
+          /></label>
+          <div id="choices"></div>
+        </details>
+        <hr />
+        <h2>Fourier settings</h2>
+        <small>Samples and coefficients per contour</small>
+        <label for="n"
+          >Contour samples <i>N</i
+          ><input
+            type="number"
+            id="samples"
+            aria-label="Sample count"
+            min="128"
+            max="4096"
+            value="1024"
+        /></label>
+        <input type="range" id="n" min="128" max="4096" value="1024" />
+        <label for="k"
+          >Coefficients <i>K</i
+          ><input
+            type="number"
+            id="terms"
+            aria-label="Term count"
+            min="1"
+            max="1024"
+            value="64"
+        /></label>
+        <input type="range" id="k" min="1" max="1024" value="64" />
+        <hr />
+        <h2>Appearance</h2>
+        <label
+          >Tip zoom
+          <select id="zoom">
+            <option value="0">Off</option>
+            <option value="4">4×</option>
+            <option value="8" selected>8×</option>
+            <option value="16">16×</option>
+            <option value="32">32×</option>
+          </select>
+        </label>
+        <label>Circles<input type="checkbox" id="circles" checked /></label>
+        <label>Vectors<input type="checkbox" id="vectors" checked /></label>
+        <label
+          >Original contour<input type="checkbox" id="original" checked
+        /></label>
+        <label
+          >Trace color<input type="color" id="color" value="#32e4c5"
+        /></label>
+      </aside>
+    </main>
+    <script type="module" src="web/app.js?v=sequence-2"></script>
+  </body>
+</html>
