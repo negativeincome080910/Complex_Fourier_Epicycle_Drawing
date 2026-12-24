@@ -1,0 +1,25 @@
+name: Sync to Hugging Face
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: huggingface/hub-sync@v0.4.0
+        with:
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: KuNvolutioN/fourier-epicycles
+          repo_type: space
+          space_sdk: static
+          trusted_publishing: true
+          delete_removed: false

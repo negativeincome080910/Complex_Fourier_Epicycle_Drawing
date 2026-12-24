@@ -1,4 +1,4 @@
-"""Run with python main.py uiuc.png or python main.py --demo."""
+"""Run python main.py for the built-in star or supply an image path."""
 import argparse
 from pathlib import Path
 
@@ -31,7 +31,7 @@ def demo_contour(sample_count):
 def main():
     parser = argparse.ArgumentParser(description="Draw an outline using Fourier epicycles.")
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("image", nargs="?", type=Path, help="Input image (default: uiuc.png)")
+    source.add_argument("image", nargs="?", type=Path, help="Input image (default: built-in star)")
     source.add_argument("--demo", action="store_true", help="Use a built-in star")
     parser.add_argument("-N", "--samples", type=int, default=2048)
     parser.add_argument("-K", "--terms", type=int, default=40)
@@ -49,10 +49,10 @@ def main():
         if extension not in (".png", ".gif") or (extension == ".gif" and args.time is not None):
             parser.error("Use .png for a still or .gif for animation without --time.")
 
-    if args.demo:
+    if args.image is None:
         z = demo_contour(args.samples)
     else:
-        image = args.image or Path(__file__).with_name("gt.png")
+        image = args.image
         if not image.is_file():
             parser.error(f"Image not found: {image}. Supply a path or try --demo.")
         try:
