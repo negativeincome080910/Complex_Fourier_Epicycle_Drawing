@@ -97,7 +97,7 @@ export function draw(ctx, data, progress, options, dpr = 1) {
   const { terms, chain, start, end } = parts[active];
   const time = (progress - start) / (end - start);
   const { width, height } = ctx.canvas;
-  ctx.fillStyle = "black";
+  ctx.fillStyle = options.background;
   ctx.fillRect(0, 0, width, height);
 
   // Compute each endpoint once, even when both views are visible.
@@ -133,7 +133,7 @@ export function draw(ctx, data, progress, options, dpr = 1) {
   const x = chain.at(-2) * scale,
     y = -chain.at(-1) * scale;
   ctx.save();
-  ctx.strokeStyle = "#91dce5";
+  ctx.strokeStyle = "#93a4ba";
   ctx.lineWidth = dpr;
   ctx.strokeRect(
     cx + x - w / (2 * zoom),
@@ -160,7 +160,7 @@ function paintScene(ctx, parts, active, time, options, dpr, scale) {
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   if (options.original) {
-    ctx.strokeStyle = "#616974";
+    ctx.strokeStyle = "#8492a5";
     ctx.lineWidth = px;
     for (const p of parts) ctx.stroke(closed(p.samples));
   }
@@ -196,10 +196,10 @@ function paintScene(ctx, parts, active, time, options, dpr, scale) {
   }
   const x = chain.at(-2),
     y = chain.at(-1);
-  ctx.strokeStyle = "#80889199";
+  ctx.strokeStyle = "#96a6bd99";
   ctx.lineWidth = px;
   ctx.stroke();
-  ctx.strokeStyle = "white";
+  ctx.strokeStyle = options.pen;
   ctx.lineWidth = 1.25 * px;
   ctx.stroke(vectors);
   line(
@@ -214,6 +214,6 @@ function paintScene(ctx, parts, active, time, options, dpr, scale) {
   if (options.still) return;
   ctx.beginPath();
   ctx.arc(x, y, 3.5 * px, 0, 2 * Math.PI);
-  ctx.fillStyle = options.color;
+  ctx.fillStyle = options.pen;
   ctx.fill();
 }

@@ -4,34 +4,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Fourier Epicycles</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="web/style.css" />
+  <link
+    rel="preload"
+    href="web/presets/Illinois.bin?v=590848c4e97ced61"
+    as="fetch"
+    crossorigin
+    fetchpriority="high"
+  />
+  <link rel="stylesheet" href="web/style.css?v=studio" />
   <body>
-    <header>
-      <svg
-        width="36"
-        height="36"
-        viewBox="0 0 36 36"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-      >
-        <circle cx="14" cy="21" r="12" />
-        <circle cx="23" cy="13" r="8" />
-        <path d="M14 21 23 13 30 9" />
-        <circle cx="30" cy="9" r="3" fill="currentColor" />
-      </svg>
-      <h1>Fourier Epicycles</h1>
-      <button id="png" disabled>Save PNG</button
-      ><button id="gif" disabled>Export GIF</button>
-    </header>
     <main>
       <section>
+        <header>
+          <h1>Fourier Epicycles</h1>
+          <nav aria-label="Download drawing">
+            <button id="png" disabled>Save PNG</button>
+            <button id="gif" disabled>Export GIF</button>
+          </nav>
+        </header>
         <div id="stage">
           <canvas
             id="view"
             aria-label="Animated Fourier reconstruction"
           ></canvas>
-          <div id="status" role="status">Loading Python…</div>
+          <div id="status" role="status">Loading Illinois…</div>
         </div>
         <footer>
           <button id="play" aria-label="Play" disabled></button>
@@ -60,48 +56,43 @@
         </footer>
       </section>
       <aside>
-        <h2>Source image</h2>
         <input
           type="file"
           id="file"
           accept="image/png,image/jpeg,image/webp"
           hidden
         />
-        <button id="upload">
-          <svg
-            width="21"
-            height="21"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            viewBox="0 0 24 24"
-          >
-            <path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6" />
-          </svg>
-          <span
-            >Upload or drop image<small
-              >PNG, JPEG, WebP · Stays on device</small
-            ></span
-          >
-        </button>
-        <div id="examples"></div>
         <div class="selection">
-          <canvas width="96" height="96" id="preview"></canvas>
+          <canvas
+            width="120"
+            height="120"
+            id="preview"
+            aria-label="Selected contours"
+          ></canvas>
           <div>
-            <strong id="name">Butterfly</strong><small id="count"></small>
+            <strong id="name">Illinois</strong><small id="count"></small>
           </div>
+          <button id="upload" disabled>Open image</button>
         </div>
+        <button id="illinois" hidden>
+          <img alt="" width="38" height="18" />Return to Illinois
+        </button>
+        <small
+          >Drop a PNG, JPEG or WebP here. Images stay on this device.</small
+        >
+        <small id="runtime" role="status"
+          >Loading Python for uploads and editing…</small
+        >
+        <hr />
+        <h2>Drawing</h2>
         <label
-          >Drawing<select id="method">
+          >Mode<select id="method">
             <option value="detailed">Sequential</option>
             <option value="adaptive">Sequential · sketch</option>
             <option value="single">Single outline</option>
           </select></label
         >
-        <small id="hint"
-          >Traces separate shapes and holes, largest first. Try sketch mode for
-          uneven lighting.</small
-        >
+        <small id="hint">Draws each boundary separately, largest first.</small>
         <details id="filters">
           <summary>Contour selection</summary>
           <label
@@ -124,11 +115,9 @@
           <div id="choices"></div>
         </details>
         <hr />
-        <h2>Fourier settings</h2>
-        <small>Samples and coefficients per contour</small>
+        <h2>Fourier series</h2>
         <label for="n"
-          >Contour samples <i>N</i
-          ><input
+          ><i>N</i> Samples per contour<input
             type="number"
             id="samples"
             aria-label="Sample count"
@@ -138,8 +127,7 @@
         /></label>
         <input type="range" id="n" min="128" max="4096" value="1024" />
         <label for="k"
-          >Coefficients <i>K</i
-          ><input
+          ><i>K</i> Coefficients<input
             type="number"
             id="terms"
             aria-label="Term count"
@@ -160,16 +148,28 @@
             <option value="32">32×</option>
           </select>
         </label>
-        <label>Circles<input type="checkbox" id="circles" checked /></label>
-        <label>Vectors<input type="checkbox" id="vectors" checked /></label>
-        <label
-          >Original contour<input type="checkbox" id="original" checked
-        /></label>
-        <label
-          >Trace color<input type="color" id="color" value="#32e4c5"
-        /></label>
+        <div class="visibility">
+          <label><input type="checkbox" id="circles" checked />Circles</label>
+          <label><input type="checkbox" id="vectors" checked />Vectors</label>
+          <label><input type="checkbox" id="original" checked />Original</label>
+        </div>
+        <div class="palette">
+          <label
+            >Background<output for="background"></output
+            ><input type="color" id="background" value="#13294b"
+          /></label>
+          <label
+            >Trace<output for="color"></output
+            ><input type="color" id="color" value="#ff5f05"
+          /></label>
+          <label
+            >Pen &amp; arrows<output for="pen"></output
+            ><input type="color" id="pen" value="#ffffff"
+          /></label>
+          <button id="reset-colors">Reset colors</button>
+        </div>
       </aside>
     </main>
-    <script type="module" src="web/app.js?v=sequence-2"></script>
+    <script type="module" src="web/app.js?v=590848c4e97ced61"></script>
   </body>
 </html>

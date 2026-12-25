@@ -1,5 +1,5 @@
 import { GIFEncoder } from "./vendor/gifenc.esm.js";
-import { draw } from "./draw.js";
+import { draw } from "./draw.js?v=studio";
 
 onmessage = ({ data: { model, options, seconds } }) => {
   const size = 600;
@@ -7,17 +7,38 @@ onmessage = ({ data: { model, options, seconds } }) => {
     willReadFrequently: true,
   });
   const gif = GIFEncoder();
-  // Two ramps retain antialiasing for both white geometry and the colored trace.
-  const rgb = options.color
-    .slice(1)
-    .match(/../g)
-    .map((v) => parseInt(v, 16));
-  const palette = Array.from({ length: 256 }, (_, i) =>
-    i < 128
-      ? [1, 1, 1].map(() => Math.round((255 * i) / 127))
-      : rgb.map((v) => Math.round((v * (i - 128)) / 127)),
+  // Reserve exact colors for solids and ramps for antialiased strokes.
+  const rgb = (hex) =>
+    hex
+      .slice(1)
+      .match(/../g)
+      .map((v) => parseInt(v, 16));
+  const bg = rgb(options.background);
+  const colors = [options.color, options.pen, "#8492a5", "#93a4ba"].map(rgb);
+  const palette = colors.flatMap((target) =>
+    Array.from({ length: 64 }, (_, i) =>
+      bg.map((c, j) => Math.round(c + ((target[j] - c) * i) / 63)),
+    ),
   );
-  const channel = rgb.indexOf(Math.max(...rgb));
+  // Cache nearest palette entries by RGB, including overlaps between strokes.
+  const lookup = new Map();
+  function index(r, g, b) {
+    const key = (r << 16) | (g << 8) | b;
+    if (lookup.has(key)) return lookup.get(key);
+    let best = 0,
+      distance = Infinity;
+    for (let i = 0; i < palette.length; i++) {
+      const c = palette[i];
+      const d = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2;
+      if (d < distance) {
+        best = i;
+        distance = d;
+      }
+      if (!d) break;
+    }
+    lookup.set(key, best);
+    return best;
+  }
   const pixels = new Uint8Array(size * size);
   const frames = Math.min(300, Math.round(seconds * 24));
   for (let i = 0; i <= frames; i++) {
@@ -29,13 +50,7 @@ onmessage = ({ data: { model, options, seconds } }) => {
         g = rgba[p + 1],
         b = rgba[p + 2];
       pixels[j] =
-        Math.max(r, g, b) - Math.min(r, g, b) < 18
-          ? g >> 1
-          : 128 +
-            Math.min(
-              127,
-              Math.round((127 * rgba[p + channel]) / (rgb[channel] || 1)),
-            );
+        r === bg[0] && g === bg[1] && b === bg[2] ? 0 : index(r, g, b);
     }
     const tick = (f) => Math.round((f * seconds * 100) / frames);
     gif.writeFrame(pixels, size, size, {

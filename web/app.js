@@ -1,11 +1,77 @@
-import { examples } from "./examples.js";
-import { model, draw, line, fit } from "./draw.js";
+import { model, draw, line, fit } from "./draw.js?v=studio";
 
 const $ = (id) => document.getElementById(id);
 const ctx = $("view").getContext("2d");
 // Keep the calculation worker and Python modules on the same release.
 const release = new URL(import.meta.url).search;
-const worker = new Worker("web/compute.js" + release);
+let worker, preset, currentExample;
+const logo = $("illinois").querySelector("img");
+logo.src = "illinois.png" + release;
+let cachedRows;
+
+// Each row contains three Float64 metadata fields, Float64 Fourier triples,
+// and Float32 sampled and reconstructed positions. model() mutates its input.
+async function loadPreset() {
+  if (!cachedRows) {
+    const response = await fetch("web/presets/Illinois.bin" + release);
+    if (!response.ok) throw Error("Missing Illinois preset");
+    const buffer = await response.arrayBuffer();
+    const [magic, n, k, count] = new Uint32Array(buffer, 0, 4);
+    const coords = 2 * (n + Math.max(2048, 4 * n));
+    const stride = 8 * (3 + 3 * k) + 4 * coords;
+    if (
+      magic !== 0x31495045 ||
+      n !== 1024 ||
+      k !== 64 ||
+      !count ||
+      buffer.byteLength !== 16 + stride * count
+    )
+      throw Error("Invalid Illinois preset");
+    const rows = Array.from({ length: count }, (_, i) => {
+      const start = 16 + i * stride;
+      const [x, y, length] = new Float64Array(buffer, start, 3);
+      const values = new Float64Array(3 * k + coords);
+      values.set(new Float64Array(buffer, start + 24, 3 * k));
+      values.set(new Float32Array(buffer, start + 24 + 24 * k, coords), 3 * k);
+      const outline = new Float32Array(2 * n);
+      for (let j = 0; j < outline.length; j += 2) {
+        outline[j] = x + values[3 * k + j];
+        outline[j + 1] = -y - values[3 * k + j + 1];
+      }
+      return { x, y, length, values, outline };
+    });
+    cachedRows = rows;
+  }
+  return cachedRows;
+}
+
+function usePreset() {
+  const rows = preset
+    .filter((_, i) => selected[i])
+    .map(({ x, y, length, values }) => [x, y, length, values.slice()]);
+  showDrawing(rows);
+}
+
+function runtimeControls() {
+  for (const id of [
+    "upload",
+    "file",
+    "method",
+    "minimum",
+    "limit",
+    "samples",
+    "n",
+    "terms",
+    "k",
+  ])
+    $(id).disabled = !ready;
+  $("runtime").textContent = ready
+    ? ""
+    : startupError
+      ? "Python unavailable. Illinois playback and exports still work. Reload to retry uploads and editing."
+      : "Loading Python, NumPy and OpenCV for uploads and editing…";
+}
+
 let ready = false,
   startupError = false,
   pending,
@@ -31,9 +97,12 @@ const detection = () => ({
 function redetect() {
   const single = $("method").value === "single";
   $("filters").hidden = single;
-  $("hint").textContent = single
-    ? "Only the largest outer boundary is drawn."
-    : "Traces separate shapes and holes, largest first. Try sketch mode for uneven lighting.";
+  $("hint").textContent = {
+    single: "Draws the largest outer boundary only.",
+    adaptive: "Uses local contrast for unevenly lit sketches.",
+    detailed: "Draws each boundary separately, largest first.",
+  }[$("method").value];
+  if (currentExample && !loaded) return select(currentExample);
   if (!loaded) return;
   clearTimeout(timer);
   hasContour = false;
@@ -121,8 +190,15 @@ function choices() {
       selected[i] = !selected[i];
       button.ariaPressed = String(selected[i]);
       time = 0;
-      calculate(120);
-      previewContours();
+      if (preset) {
+        clearTimeout(timer);
+        resume = playing;
+        previewContours();
+        usePreset();
+      } else {
+        calculate(120);
+        previewContours();
+      }
     };
     $("choices").append(button);
   });
@@ -133,6 +209,8 @@ const options = () => ({
   zoom: Number($("zoom").value),
   original: $("original").checked,
   color: $("color").value,
+  background: $("background").value,
+  pen: $("pen").value,
 });
 function fill(input) {
   input.style.setProperty(
@@ -196,7 +274,21 @@ $("progress").oninput = () => {
   time = $("progress").value / 10000;
   render();
 };
-for (const id of ["zoom", "color", "original", "vectors", "circles"])
+const swatches = document.querySelectorAll(".palette input");
+function syncColors() {
+  for (const input of swatches) {
+    input.previousElementSibling.value = input.value.toUpperCase();
+  }
+  $("stage").style.backgroundColor = $("background").value;
+  render();
+}
+for (const input of swatches) input.oninput = syncColors;
+$("reset-colors").onclick = () => {
+  for (const input of swatches) input.value = input.defaultValue;
+  syncColors();
+};
+syncColors();
+for (const id of ["zoom", "original", "vectors", "circles"])
   $(id).oninput = render;
 function controls() {
   for (const id of ["play", "restart", "progress", "png", "gif"])
@@ -225,28 +317,46 @@ function calculate(delay) {
     k: +$("k").value,
     selected,
   };
-  timer = setTimeout(() => worker.postMessage(request), delay);
+  timer = setTimeout(async () => {
+    if (preset) {
+      // The worker has never seen this preset. Reuse its normal detection path.
+      const pixels = await examplePixels(request.id);
+      if (!pixels) return;
+      Object.assign(request, pixels, {
+        initialize: detection(),
+      });
+      preset = null;
+      loaded = true;
+    }
+    worker.postMessage(request, request.pixels ? [request.pixels.buffer] : []);
+  }, delay);
 }
 function fail(message) {
   $("status").textContent = message;
 }
-worker.onerror = () => {
+function unavailable() {
+  ready = false;
   startupError = true;
-  fail("Could not start the worker. Reload the page to retry.");
-};
-worker.onmessage = ({ data: result }) => {
-  if (result.fatal) {
-    startupError = true;
-    return fail(
-      "Could not load Python or OpenCV. Check your connection and reload.",
-    );
+  runtimeControls();
+  if (pending) fail("Could not load Illinois or Python. Reload to retry.");
+}
+function startWorker() {
+  try {
+    worker = new Worker("web/compute.js" + release);
+    worker.onerror = unavailable;
+    worker.onmessage = handleWorker;
+  } catch (error) {
+    console.error(error);
+    unavailable();
   }
-  if (result.status && pending) return fail(result.status);
+}
+function handleWorker({ data: result }) {
+  if (result.fatal) return unavailable();
   if (result.ready) {
     ready = true;
-    if (!pending) return;
-    fail("Finding contour…");
-    return submit();
+    runtimeControls();
+    if (pending) submit();
+    return;
   }
   if (result.id !== revision) return;
   if (result.error) return fail(result.error);
@@ -259,13 +369,16 @@ worker.onmessage = ({ data: result }) => {
     fail("");
     return calculate(450);
   }
-  data = model(result.values, +$("n").value, +$("k").value);
+  showDrawing(result.values);
+}
+function showDrawing(rows) {
+  data = model(rows, +$("n").value, +$("k").value);
   duration = 12 + 1.5 * (data.parts.length - 1);
   fail("");
   controls();
   render();
   setPlaying(resume);
-};
+}
 for (const [slider, number] of [
   ["n", "samples"],
   ["k", "terms"],
@@ -289,8 +402,30 @@ for (const [slider, number] of [
   };
 }
 
+async function examplePixels(id) {
+  try {
+    await logo.decode();
+    if (id !== revision) return;
+    const canvas = document.createElement("canvas");
+    const width = (canvas.width = logo.naturalWidth);
+    const height = (canvas.height = logo.naturalHeight);
+    const context = canvas.getContext("2d");
+    context.drawImage(logo, 0, 0);
+    return {
+      pixels: context.getImageData(0, 0, width, height).data,
+      width,
+      height,
+    };
+  } catch {
+    if (id === revision) fail("Could not read illinois.png. Reload to retry.");
+  }
+}
+
 async function select(source) {
-  if (startupError) return;
+  const example = typeof source === "string";
+  if (!example && !ready) return;
+  currentExample = example ? source : null;
+  preset = null;
   const id = ++revision;
   clearTimeout(timer);
   pending = data = null;
@@ -304,32 +439,57 @@ async function select(source) {
   render();
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   $("preview").getContext("2d").clearRect(0, 0, 96, 96);
-  fail(ready ? "Finding contour…" : "Loading Python…");
-  const example = typeof source === "string";
+  fail(example ? "Loading " + source + "…" : "Finding contour…");
   $("name").textContent = example ? source : source.name;
-  for (const button of $("examples").children)
-    button.ariaPressed = String(source === button.title);
+  $("illinois").hidden = example;
+  if (example) {
+    const { method, minimum, limit } = detection();
+    if (
+      method === "detailed" &&
+      minimum === 200 &&
+      limit === 16 &&
+      +$("n").value === 1024 &&
+      +$("k").value === 64
+    ) {
+      try {
+        const rows = await loadPreset();
+        if (id !== revision) return;
+        if (+$("n").value !== 1024 || +$("k").value !== 64)
+          return select(source);
+        preset = rows;
+        outlines = rows.map((row) => row.outline);
+        selected = rows.map(() => true);
+        hasContour = true;
+        choices();
+        previewContours();
+        return usePreset();
+      } catch (error) {
+        console.error(error);
+        if (id !== revision) return;
+      }
+    }
+    if (startupError) return fail("Could not load Illinois. Reload to retry.");
+    const pixels = await examplePixels(id);
+    if (!pixels) return;
+    pending = { id, ...pixels };
+    fail(ready ? "Finding contours…" : "Loading Python for this example…");
+    return submit();
+  }
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   try {
-    if (example) {
-      canvas.width = canvas.height = 1000;
-      context.scale(10, 10);
-      context.fill(new Path2D(examples[source]), "evenodd");
-    } else {
-      if (!["image/png", "image/jpeg", "image/webp"].includes(source.type))
-        throw Error();
-      const bitmap = await createImageBitmap(source);
-      if (id !== revision) {
-        bitmap.close();
-        return;
-      }
-      const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    if (!["image/png", "image/jpeg", "image/webp"].includes(source.type))
+      throw Error();
+    const bitmap = await createImageBitmap(source);
+    if (id !== revision) {
       bitmap.close();
+      return;
     }
+    const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
     const { width, height } = canvas;
     const pixels = context.getImageData(0, 0, width, height).data;
     if (ready) fail("Finding contour…");
@@ -340,16 +500,7 @@ async function select(source) {
       fail("Cannot read this file. Choose a valid PNG, JPEG or WebP.");
   }
 }
-for (const [name, path] of Object.entries(examples)) {
-  const button = document.createElement("button");
-  button.title = button.ariaLabel = name;
-  button.innerHTML =
-    '<svg width="36" height="36" viewBox="0 0 100 100" fill="currentColor"><path fill-rule="evenodd" d="' +
-    path +
-    '"/></svg>';
-  button.onclick = () => select(name);
-  $("examples").append(button);
-}
+$("illinois").onclick = () => select("Illinois");
 $("upload").onclick = () => $("file").click();
 $("file").onchange = (event) => {
   const file = event.target.files[0];
@@ -366,7 +517,9 @@ window.ondrop = (e) => {
   document.body.classList.remove("drag");
   if (e.dataTransfer.files.length) select(e.dataTransfer.files[0]);
 };
-select("Fox");
+runtimeControls();
+select("Illinois");
+startWorker();
 
 function download(blob, ext) {
   const link = document.createElement("a");
@@ -382,13 +535,13 @@ $("png").onclick = () => {
     canvas.getContext("2d"),
     data,
     1,
-    { color: $("color").value, still: true },
+    { color: $("color").value, background: $("background").value, still: true },
     3,
   );
   canvas.toBlob((blob) => download(blob, "png"));
 };
 $("gif").onclick = () => {
-  const encoder = new Worker("web/gif.js", { type: "module" });
+  const encoder = new Worker("web/gif.js" + release, { type: "module" });
   exporting = true;
   controls();
   $("gif").textContent = "0%";
