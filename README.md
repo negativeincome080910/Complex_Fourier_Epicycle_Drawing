@@ -30,23 +30,36 @@ A_n\cos\left(\frac{n\pi x}{L}\right)
 +B_n\sin\left(\frac{n\pi x}{L}\right)
 \right]
 $$
+
 with
+
 $$
 A_0=\frac{1}{2L}\int_{0}^{2L} f(x) dx
 $$
+
 $$
 A_n=\frac{1}{L}\int_{0}^{2L} f(x)cos(\frac{n\pi x}{L}) dx
 $$
+
 $$
 B_n=\frac{1}{L}\int_{0}^{2L} f(x)sin(\frac{n\pi x}{L}) dx
 $$
-Example 13.4 showcases a classical case. The following function has a period $2L=1$.
-$$
+
+Example 13.4 illustrates a classic application of Fourier series. Consider the following square wave, extended periodically with period $2L=1$.
+
+```math
 f(x)=\begin{cases}
-1,&0<x<\tfrac12,\\
-0,&\tfrac12<x<1.
+1, & 0 \lt x \lt \frac{1}{2} \\
+0, & \frac{1}{2} \lt x \lt 1
 \end{cases}
+```
+This gives me the Fourier Approximation:
+
 $$
+S(x)=\frac{1}{2}+\sum_{n=1}^{N} \frac{1-cos(\pi n)}{\pi n} sin(2\pi nx)
+$$
+
+with $N=26$.
 
 After watching [3Blue1Brown](https://www.3blue1brown.com/lessons/fourier-series/)'s Fourier Epicycles Drawing, I really wanted to understand how that tool can empower me to draw the outline of any image I can think of.
 
