@@ -49,27 +49,28 @@ function usePreset() {
   const rows = preset
     .filter((_, i) => selected[i])
     .map(({ x, y, length, values }) => [x, y, length, values.slice()]);
-  showDrawing(rows);
+  // The preview always uses the dimensions encoded in the preset.
+  showDrawing(rows, 1024, 64);
 }
 
+let queuedEdit = null;
 function runtimeControls() {
-  for (const id of [
-    "upload",
-    "file",
-    "method",
-    "minimum",
-    "limit",
-    "samples",
-    "n",
-    "terms",
-    "k",
-  ])
-    $(id).disabled = !ready;
+  for (const id of ["upload", "file", "method"]) $(id).disabled = !ready;
+  for (const id of ["minimum", "limit", "samples", "n", "terms", "k"])
+    $(id).disabled = startupError;
   $("runtime").textContent = ready
     ? ""
     : startupError
       ? "Python unavailable. Illinois playback and exports still work. Reload to retry uploads and editing."
-      : "Loading Python, NumPy and OpenCV for uploads and editing…";
+      : queuedEdit
+        ? "Your changes will apply when Python finishes loading."
+        : "Loading Python for uploads and editing…";
+}
+
+function queueEdit(kind) {
+  // Detection also calculates the Fourier series with the latest N and K.
+  if (queuedEdit !== "detect") queuedEdit = kind;
+  runtimeControls();
 }
 
 let ready = false,
@@ -95,6 +96,7 @@ const detection = () => ({
   limit: Number($("limit").value),
 });
 function redetect() {
+  if (!ready) return queueEdit("detect");
   const single = $("method").value === "single";
   $("filters").hidden = single;
   $("hint").textContent = {
@@ -305,6 +307,7 @@ function submit() {
 }
 let resume = true;
 function calculate(delay) {
+  if (!ready) return queueEdit("compute");
   if (!hasContour) return;
   clearTimeout(timer);
   if (data) resume = playing;
@@ -355,7 +358,11 @@ function handleWorker({ data: result }) {
   if (result.ready) {
     ready = true;
     runtimeControls();
+    const edit = queuedEdit;
+    queuedEdit = null;
     if (pending) submit();
+    else if (edit === "detect") redetect();
+    else if (edit === "compute" && hasContour) calculate(0);
     return;
   }
   if (result.id !== revision) return;
@@ -371,8 +378,8 @@ function handleWorker({ data: result }) {
   }
   showDrawing(result.values);
 }
-function showDrawing(rows) {
-  data = model(rows, +$("n").value, +$("k").value);
+function showDrawing(rows, n = +$("n").value, k = +$("k").value) {
+  data = model(rows, n, k);
   duration = 12 + 1.5 * (data.parts.length - 1);
   fail("");
   controls();
@@ -454,7 +461,7 @@ async function select(source) {
       try {
         const rows = await loadPreset();
         if (id !== revision) return;
-        if (+$("n").value !== 1024 || +$("k").value !== 64)
+        if (ready && (+$("n").value !== 1024 || +$("k").value !== 64))
           return select(source);
         preset = rows;
         outlines = rows.map((row) => row.outline);

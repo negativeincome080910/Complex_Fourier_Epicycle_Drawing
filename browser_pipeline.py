@@ -53,7 +53,8 @@ class Drawing:
             self.candidates = [(area, Pipeline(c)) for area, c in ranked[:32] if area > 0]
             self.method = method
         # Minimum area in millionths of image area, independent of resolution.
-        threshold = minimum * np.prod(self.pixels.shape[:2]) / 1e6
+        height, width = self.pixels.shape[:2]
+        threshold = (minimum / 1e6) * height * width
         self.parts = [part for area, part in self.candidates[:limit]
                       if method == "single" or area >= threshold]
         if not self.parts:
