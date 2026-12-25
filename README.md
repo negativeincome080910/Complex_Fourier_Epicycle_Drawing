@@ -18,4 +18,20 @@ For the desktop program, install the dependencies with `python -m pip install -r
 
 After changing `illinois.png` or the Python pipeline, run `python scripts/generate_examples.py` from the project root. It updates `web/presets/Illinois.bin` and the cache version in `index.html`. Use `python scripts/generate_examples.py --check` to verify the generated files with the same local dependencies.
 
-## Mathematical derivation
+## My Motivation
+I was immediately captivated by the idea of approximating a function using Fourier Series. In fact, the fact that I can break down virtually any periodic function as a linear combination of Fourier trigonometric basis fascinated me. 
+
+I will use the full Fourier Series from the textbook's Theorem 13.2: For a real, piecewise $C^2$ function with period $2L$ and only jump discontinuities, the full Fourier series is
+
+$$
+A_0 + \sum_{n=1}^{\infty}
+\left[
+A_n\cos\left(\frac{n\pi x}{L}\right)
++B_n\sin\left(\frac{n\pi x}{L}\right)
+\right]
+$$
+
+After watching [3Blue1Brown](https://www.3blue1brown.com/lessons/fourier-series/)'s Fourier Epicycles Drawing, I really wanted to understand how that tool can empower me to draw the outline of any image I can think of.
+
+What I enjoyed the most was its connection to linear algebra - Its way of finding the orthogonal projection of sample points onto an infinite dimensional eigenbasis fascinated me and a lot of the Linear Algebra I learned in high school suddenly clicks.
+
