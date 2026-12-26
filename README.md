@@ -6,7 +6,7 @@ app_file: index.html
 
 # Fourier Epicycles
 
-
+A project combining image processing and fourier analysis to examine the contours of input image and reconstruct the contours with chains of vectors using fDFT and iDFT.
 
 ## Run locally
 
