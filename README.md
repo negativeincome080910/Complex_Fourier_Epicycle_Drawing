@@ -14,6 +14,10 @@ For the website, run `python -m http.server 8000 --bind 127.0.0.1` from the proj
 
 For the desktop program, install the dependencies with `python -m pip install -r requirements.txt`. Run `python main.py` for the built-in star or `python main.py path/to/image.png` for an image.
 
+## Try the Demo online:
+
+[Click Here](https://kunvolution-fourier-epicycles.static.hf.space/)
+
 ## Regenerate the starting animation
 
 After changing `illinois.png` or the Python pipeline, run `python scripts/generate_examples.py` from the project root. It updates `web/presets/Illinois.bin` and the cache version in `index.html`. Use `python scripts/generate_examples.py --check` to verify the generated files with the same local dependencies.
