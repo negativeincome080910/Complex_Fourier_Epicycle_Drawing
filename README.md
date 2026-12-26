@@ -18,7 +18,9 @@ For the desktop program, install the dependencies with `python -m pip install -r
 
 [Click Here](https://kunvolution-fourier-epicycles.static.hf.space/)
 
-![Demo](/assets/UIUC-gif.gif)
+![Demo](assets/UIUC-gif.gif)
+
+![Figure](assets/FOURIER-gif.gif)
 
 ## Regenerate the starting animation
 
