@@ -6,7 +6,7 @@ app_file: index.html
 
 # Fourier Epicycles
 
-Watch rotating vectors trace the Illinois logo one contour at a time, or upload a PNG, JPEG or WebP. Images stay in your browser.
+
 
 ## Run locally
 
