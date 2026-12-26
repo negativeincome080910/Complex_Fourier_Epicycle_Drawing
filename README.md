@@ -69,56 +69,5 @@ What I enjoyed the most was its connection to linear algebra - Its way of findin
 
 ## Math Derivation
 
-#### 1. Describing rotation with trigonometry
-Of course it began with Euler's Formula 
-
-$$
-e^{inx}=cos(nx)+isin(nx)
-$$
-
-Normalizing the period to $1$ and write $\theta=2\pi nt$ gives
-
-$$
-cos(\theta)=\frac{e^{i\theta}+e^{-i\theta}}{2}, \qquad sin(\theta)=\frac{e^{i\theta}-e^{-i\theta}}{2i}
-$$
-
-Substituting these into the Full Fourier Series we get:
-
-$$
-A_ncos(\theta)+B_nsin(\theta)=\frac{A_n-iB_n}{2}e^{i\theta}+\frac{A_n+iB_n}{2}e^{-i\theta}
-$$
-
-Let
-
-$$
-c_n=\frac{A_n}{2}-\frac{iB_n}{2}=\frac{A_n-iB_n}{2}, \qquad c_{-n}=\frac{A_n}{2}+\frac{iB_n}{2}=\frac{A_n+iB_n}{2}.
-$$
-
-This yields:
-
-$$
-\sum_{n=-\infty}^{-1} c_n e^{2\pi int}+c_0+\sum_{1}^{\infty} c_n e^{2\pi int}
-$$
-
-This combines into:
-
-$$
-\boxed{f(t)=\sum_{n=-\infty}^{\infty} c_n e^{2\pi int}}
-$$
-
-To find $c_n$ for a period of 1, substitute the Full Fourier Series' $A_n$, $B_n$ into $c_n$:
-
-$$
-c_n=\frac{1}{2} \left[ 2\int_{0}^{1} f(t)cos(2\pi nt)\,dt - 2i\int_{0}^{1} f(t)sin(2\pi nt)\,dt \right]
-$$
-
-$$
-c_n=\int_{0}^{1} f(t) \left[ cos(2\pi nt)-isin(2\pi nt)\right]\,dt
-$$
-
-Remember Euler's Formula:
-
-$$
-\boxed{c_n=\int_{0}^{1} f(t)e^{-2 \pi int}\,dt}
-$$
+![Math_Derivation](../assets/Epicycles_README.png)
 
