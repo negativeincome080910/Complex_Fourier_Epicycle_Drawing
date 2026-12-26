@@ -69,5 +69,6 @@ What I enjoyed the most was its connection to linear algebra - Its way of findin
 
 ## Math Derivation
 
-![Math_Derivation](../assets/Epicycles_README.png)
+![Math_Derivation](assets/Epicycles_README.png)
 
+*Because GitHub's MathJax is so shit, I used Obsidian to render the LaTex.
